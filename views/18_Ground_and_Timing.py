@@ -103,7 +103,8 @@ with r:
         fig.update_layout(showlegend=False)
         fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
         w = t.sort_values("Sixes per match").iloc[-1]
-        txt = f"{w.gname} produced more sixes per match ({w['Sixes per match']:.1f}); dot-ball share {', '.join(f'{r.gname} {r['Dot-ball %']:.0f}%' for _, r in t.iterrows())}."
+        dot_share = ", ".join("%s %.0f%%" % (r.gname, r["Dot-ball %"]) for _, r in t.iterrows())
+        txt = f"{w.gname} produced more sixes per match ({w['Sixes per match']:.1f}); dot-ball share {dot_share}."
         return fig, txt
     block("4. Boundaries and dots by ground", c4)
 

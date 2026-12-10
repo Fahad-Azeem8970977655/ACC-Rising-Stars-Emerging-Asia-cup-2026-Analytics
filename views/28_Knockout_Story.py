@@ -45,7 +45,7 @@ if len(fin):
     ch = fi[fi.innings == 2].iloc[0]
     if f0.chase_win:
         tk.append(f"<b>{f0.winner}</b> won the final chasing <b>{int(f0.target)}</b>: they finished on {int(ch.runs)}/{int(ch.wkts)} with "
-                  f"<b>{300 - int(ch.balls)} balls to spare</b> but only <b>{10 - int(ch.wkts)} wicket{"" if 10 - int(ch.wkts) == 1 else "s"} in hand</b>.")
+                  f"<b>{300 - int(ch.balls)} balls to spare</b> but only <b>{10 - int(ch.wkts)} {'wicket' if 10 - int(ch.wkts) == 1 else 'wickets'} in hand</b>.")
     else:
         tk.append(f"<b>{f0.winner}</b> won the final by defending {int(f0.target) - 1}: {f0.result.replace('  ', ' ')}.")
 tk.append(f"Knockout matches averaged <b>{ko_avg:.0f}</b> runs against <b>{gr_avg:.0f}</b> in the group stage.")

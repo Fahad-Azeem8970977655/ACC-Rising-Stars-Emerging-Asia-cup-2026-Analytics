@@ -203,10 +203,13 @@ def show(fig, height=380):
 
 
 def table(df, height=None):
+    kw = {"hide_index": True}
+    if height is not None:                       # newer Streamlit rejects height=None; only pass a real value
+        kw["height"] = height
     try:
-        st.dataframe(df, width="stretch", hide_index=True, height=height)
-    except TypeError:
-        st.dataframe(df, use_container_width=True, hide_index=True, height=height)
+        st.dataframe(df, width="stretch", **kw)
+    except TypeError:                            # older Streamlit
+        st.dataframe(df, use_container_width=True, **kw)
 
 
 _THIN = re.compile(r"^(too few|not enough|only \d+ similar|\d+ tracked balls; too few|0 wickets|no (batter|bowler) faced)", re.I)

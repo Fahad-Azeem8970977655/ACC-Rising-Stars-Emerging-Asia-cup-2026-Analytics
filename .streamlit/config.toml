@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#DE232D"
+backgroundColor = "#F2F5F9"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#121C42"
+
+[theme.sidebar]
+backgroundColor = "#121C42"
+secondaryBackgroundColor = "#1D2B5A"
+textColor = "#E8EEFC"
+
+[server]
+headless = true

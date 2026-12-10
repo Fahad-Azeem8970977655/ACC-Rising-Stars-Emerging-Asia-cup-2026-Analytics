@@ -1,3 +1,4 @@
+import functools
 """
 Data layer for the Asia Cup Rising Stars 2026 dashboard.
 
@@ -60,6 +61,41 @@ def _dismissal_kind(desc):
 def _overs_text(balls):
     balls = int(balls)
     return f"{balls // 6}.{balls % 6}"
+
+
+# ---------------------------------------------------------------------- player aggregates (module level on purpose)
+def _agg_bat(df, pid2hand, pid2role):
+    out = df.groupby(["player_id", "name", "team"]).agg(
+        inns=("runs", "size"), runs=("runs", "sum"), balls=("balls", "sum"), outs=("out", "sum"),
+        fours=("fours", "sum"), sixes=("sixes", "sum"), dots=("dots", "sum"), ones=("ones", "sum"),
+        twos=("twos", "sum"), threes=("threes", "sum"), boundary_runs=("boundary_runs", "sum"),
+        hs=("runs", "max"), fifties=("runs", lambda s: int((s >= 50).sum())),
+        thirties=("runs", lambda s: int((s >= 30).sum())), ducks=("runs", lambda s: int(((s == 0)).sum())),
+        vs_fast=("vs_fast", "sum"), vs_spin=("vs_spin", "sum"),
+    ).reset_index()
+    out["avg"] = out.runs / out.outs.replace(0, np.nan)
+    out["sr"] = out.runs / out.balls.replace(0, np.nan) * 100
+    out["dot_pct"] = out.dots / out.balls.replace(0, np.nan) * 100
+    out["bdry_pct"] = (out.fours + out.sixes) / out.balls.replace(0, np.nan) * 100
+    out["bdry_share"] = out.boundary_runs / out.runs.replace(0, np.nan) * 100
+    out["rotation_pct"] = (out.ones + out.twos + out.threes) / out.balls.replace(0, np.nan) * 100
+    out["hand"] = out.player_id.map(pid2hand)
+    out["role"] = out.player_id.map(pid2role)
+    return out
+
+def _agg_bowl(df):
+    out = df.groupby(["player_id", "name", "team", "group"]).agg(
+        inns=("runs", "size"), balls=("legal_balls", "sum"), runs=("runs", "sum"), wkts=("wickets", "sum"),
+        dots=("dots", "sum"), fours=("fours", "sum"), sixes=("sixes", "sum"), wides=("wides", "sum"),
+        noballs=("no_balls", "sum"), maidens=("maidens", "sum"),
+    ).reset_index()
+    out["overs"] = out.balls / 6
+    out["econ"] = out.runs / out.overs.replace(0, np.nan)
+    out["avg"] = out.runs / out.wkts.replace(0, np.nan)
+    out["sr"] = out.balls / out.wkts.replace(0, np.nan)
+    out["dot_pct"] = out.dots / out.balls.replace(0, np.nan) * 100
+    out["bdry_pct"] = (out.fours + out.sixes) / out.balls.replace(0, np.nan) * 100
+    return out
 
 
 def build(path):
@@ -198,38 +234,9 @@ def build(path):
     bw["group"] = bw.player_id.map(grp).fillna("Unknown")
 
     # ------------------------------------------------------ player aggregates
-    def agg_bat(df):
-        out = df.groupby(["player_id", "name", "team"]).agg(
-            inns=("runs", "size"), runs=("runs", "sum"), balls=("balls", "sum"), outs=("out", "sum"),
-            fours=("fours", "sum"), sixes=("sixes", "sum"), dots=("dots", "sum"), ones=("ones", "sum"),
-            twos=("twos", "sum"), threes=("threes", "sum"), boundary_runs=("boundary_runs", "sum"),
-            hs=("runs", "max"), fifties=("runs", lambda s: int((s >= 50).sum())),
-            thirties=("runs", lambda s: int((s >= 30).sum())), ducks=("runs", lambda s: int(((s == 0)).sum())),
-            vs_fast=("vs_fast", "sum"), vs_spin=("vs_spin", "sum"),
-        ).reset_index()
-        out["avg"] = out.runs / out.outs.replace(0, np.nan)
-        out["sr"] = out.runs / out.balls.replace(0, np.nan) * 100
-        out["dot_pct"] = out.dots / out.balls.replace(0, np.nan) * 100
-        out["bdry_pct"] = (out.fours + out.sixes) / out.balls.replace(0, np.nan) * 100
-        out["bdry_share"] = out.boundary_runs / out.runs.replace(0, np.nan) * 100
-        out["rotation_pct"] = (out.ones + out.twos + out.threes) / out.balls.replace(0, np.nan) * 100
-        out["hand"] = out.player_id.map(pid2hand)
-        out["role"] = out.player_id.map(pid2role)
-        return out
-
-    def agg_bowl(df):
-        out = df.groupby(["player_id", "name", "team", "group"]).agg(
-            inns=("runs", "size"), balls=("legal_balls", "sum"), runs=("runs", "sum"), wkts=("wickets", "sum"),
-            dots=("dots", "sum"), fours=("fours", "sum"), sixes=("sixes", "sum"), wides=("wides", "sum"),
-            noballs=("no_balls", "sum"), maidens=("maidens", "sum"),
-        ).reset_index()
-        out["overs"] = out.balls / 6
-        out["econ"] = out.runs / out.overs.replace(0, np.nan)
-        out["avg"] = out.runs / out.wkts.replace(0, np.nan)
-        out["sr"] = out.balls / out.wkts.replace(0, np.nan)
-        out["dot_pct"] = out.dots / out.balls.replace(0, np.nan) * 100
-        out["bdry_pct"] = (out.fours + out.sixes) / out.balls.replace(0, np.nan) * 100
-        return out
+    # these two live at module level (see _agg_bat/_agg_bowl) so that Streamlit's cache can pickle the loaded data
+    agg_bat = functools.partial(_agg_bat, pid2hand=pid2hand, pid2role=pid2role)
+    agg_bowl = _agg_bowl
 
     # --------------------------------------------------------------- partnerships
     pt = rd("ACC_Partnerships").copy()
